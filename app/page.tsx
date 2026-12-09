@@ -40,6 +40,7 @@ type RecallRecord = {
   classification: string;
   distribution: string;
   status: string;
+  codeInfo?: string;
 };
 type SensorPacket = {
   device?: string;
@@ -428,6 +429,11 @@ export default function Home() {
       ingredientText: product?.ingredients_text_en || product?.ingredients_text || "",
       declaredAllergens: product?.allergens || "",
       traces: product?.traces || "",
+      productDataSnapshot: product ? (product as unknown as Record<string, unknown>) : null,
+      usdaDataSnapshot: usdaFoods.map((item) => ({ ...item })),
+      fdaRecallSnapshot: recalls.map((item) => ({ ...item })),
+      dataSources: ["Open Food Facts", "USDA FoodData Central", "openFDA Food Enforcement"],
+      dataRetrievedAt: new Date().toISOString(),
       sensorReadings: sensorReadings,
       status: "Saved research record"
     };
@@ -457,10 +463,10 @@ export default function Home() {
   }
 
   function exportHistory() {
-    const header = ["Sample", "Category", "Date", "Barcode", "Product", "Brand", "Ingredients", "Declared allergens", "Traces", "Sensor readings", "Notes"];
+    const header = ["Sample", "Category", "Date", "Barcode", "Product", "Brand", "Ingredients", "Declared allergens", "Traces", "USDA nutrition snapshot", "FDA recall snapshot", "Sensor readings", "Data retrieved at", "Notes"];
     const rows = experiments.map((item) => [
       item.name, item.category, item.date, item.barcode, item.productName, item.productBrand,
-      item.ingredientText, item.declaredAllergens, item.traces, JSON.stringify(item.sensorReadings), item.notes
+      item.ingredientText, item.declaredAllergens, item.traces, JSON.stringify(item.usdaDataSnapshot), JSON.stringify(item.fdaRecallSnapshot), JSON.stringify(item.sensorReadings), item.dataRetrievedAt, item.notes
     ]);
     const csv = [header, ...rows].map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
@@ -554,7 +560,7 @@ export default function Home() {
                   <div className="fda-result">
                     <div className="fda-heading"><h4>FDA food recall-enforcement search</h4><span>FDA DATA</span></div>
                     {recallNote && <p>{recallNote}</p>}
-                    {recalls.length > 0 ? recalls.map((item, index) => <article className="recall-card" key={String(item.recallNumber) + index}><div><b>{item.productDescription || "Food product recall"}</b><span>{item.recallingFirm} · {item.reportDate}</span></div><strong>{item.classification || "Enforcement report"}</strong><p>{item.reason}</p></article>) : recallNote && <p className="subtle-note">No search results are shown above. Always verify exact product, lot, and date against official notices.</p>}
+                    {recalls.length > 0 ? recalls.map((item, index) => <article className="recall-card" key={String(item.recallNumber) + index}><div><b>{item.productDescription || "Food product recall"}</b><span>{item.recallingFirm} · {item.reportDate}</span></div><strong>{item.classification || "Enforcement report"}</strong><p>{item.reason}{item.codeInfo ? " Lot/code information: " + item.codeInfo : ""}</p></article>) : recallNote && <p className="subtle-note">No search results are shown above. Always verify exact product, lot, and date against official notices.</p>}
                     <div className="source-foot">FDA records are updated weekly and do not provide a live product-safety clearance.</div>
                   </div>
                   <div className="usda-result">
@@ -605,7 +611,7 @@ export default function Home() {
                   <div className="history-main"><h3>{item.name}</h3><p>{item.category} · {item.date}</p>
                     <div className="history-files">{item.barcode && <span><Barcode size={13} /> {item.barcode}</span>}{item.productName && <span>{item.productName} {item.productBrand ? "· " + item.productBrand : ""}</span>}{item.foodPhotoName && <span><Camera size={13} /> Original food photo</span>}{item.samplePhotoName && <span><FlaskConical size={13} /> Test sample photo</span>}</div>
                     {item.ingredientText && <p className="history-notes"><b>Ingredient text:</b> {item.ingredientText}</p>}
-                    {item.sensorReadings?.length > 0 && <p className="history-notes">{item.sensorReadings.length} sensor snapshots recorded.</p>}
+                    {item.sensorReadings?.length > 0 && <p className="history-notes">{item.sensorReadings.length} sensor snapshots recorded.</p>}{item.fdaRecallSnapshot?.length > 0 && <p className="history-notes">{item.fdaRecallSnapshot.length} FDA enforcement search match(es) saved with this record.</p>}
                     {item.notes && <p className="history-notes">{item.notes}</p>}
                     <div className="history-thumbnails">{item.foodPhotoData && <img src={item.foodPhotoData} alt="Original food" />}{item.samplePhotoData && <img src={item.samplePhotoData} alt="Test sample" />}</div>
                   </div>
