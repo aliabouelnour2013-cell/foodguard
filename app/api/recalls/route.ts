@@ -38,6 +38,7 @@ export async function GET(request: Request) {
       productDescription: item.product_description ?? "",
       recallingFirm: item.recalling_firm ?? "",
       reason: item.reason_for_recall ?? "",
+      codeInfo: item.code_info ?? "",
       classification: item.classification ?? "",
       distribution: item.distribution_pattern ?? "",
       status: item.status ?? ""
