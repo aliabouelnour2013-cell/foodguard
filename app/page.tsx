@@ -4,7 +4,7 @@ import { ChangeEvent, useEffect, useRef, useState } from "react";
 import {
   Activity, AlertCircle, ArrowDownToLine, ArrowRight, Barcode, Beaker, BookOpen,
   Camera, Check, ChevronDown, CircleHelp, Clock3, Database, FileText, FlaskConical,
-  FolderOpen, Info, Menu, Microscope, Plus, ScanLine, Search, Settings2,
+  FolderOpen, Info, Layers3, Menu, Microscope, Plus, ScanLine, Search, Settings2,
   ShieldCheck, SlidersHorizontal, Sparkles, Thermometer, Trash2, Waves, X, Bluetooth,
   ImagePlus, LoaderCircle, ExternalLink, RefreshCw
 } from "lucide-react";
@@ -525,7 +525,7 @@ export default function Home() {
                 <div className="eyebrow"><span /> FOOD ANALYSIS WORKSPACE</div>
                 <h1>Look closer.<br /><em>Learn what’s inside.</em></h1>
                 <p>Document the food, scan the package barcode, photograph your test sample, and record actual sensor measurements in one research record.</p>
-                <div className="hero-meta"><span><ShieldCheck size={15} /> Evidence-linked records</span><span><Layers3Icon /> Photos + barcode + sensors</span></div>
+                <div className="hero-meta"><span><ShieldCheck size={15} /> Evidence-linked records</span><span><Layers3 size={15} /> Photos + barcode + sensors</span></div>
               </div>
               <div className="hero-visual"><div className="hero-disc disc-back" /><div className="hero-disc disc-front"><Microscope size={52} strokeWidth={1.4} /></div><span className="orbit-dot dot-one" /><span className="orbit-dot dot-two" /><span className="orbit-dot dot-three" /><span className="orbit-label">FG / 01</span></div>
             </section>
@@ -690,9 +690,3 @@ export default function Home() {
   );
 }
 
-function Layers3Icon() {
-  return <LayersIconFallback />;
-}
-function LayersIconFallback() {
-  return <span className="layers-text-icon">▱</span>;
-}
