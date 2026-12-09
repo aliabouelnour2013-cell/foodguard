@@ -15,6 +15,11 @@ export type FoodGuardExperiment = {
   ingredientText: string;
   declaredAllergens: string;
   traces: string;
+  productDataSnapshot: Record<string, unknown> | null;
+  usdaDataSnapshot: Array<Record<string, unknown>>;
+  fdaRecallSnapshot: Array<Record<string, unknown>>;
+  dataSources: string[];
+  dataRetrievedAt: string;
   sensorReadings: Array<Record<string, unknown>>;
   status: string;
 };
