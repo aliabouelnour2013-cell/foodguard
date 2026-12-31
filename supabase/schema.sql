@@ -1,80 +1,37 @@
--- FoodGuard cloud database schema (Supabase / PostgreSQL)
--- Run this in the Supabase SQL Editor after creating a project.
-
-create extension if not exists pgcrypto;
-
+-- FoodGuard database. Safe to run more than once.
 create table if not exists public.experiments (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users(id) on delete cascade,
-  sample_name text not null,
-  category text not null default 'Other',
-  notes text not null default '',
-  barcode text,
-  product_name text,
-  product_brand text,
-  ingredient_text text,
-  declared_allergens text,
-  traces text,
-  product_snapshot jsonb not null default '{}'::jsonb,
-  usda_snapshot jsonb not null default '[]'::jsonb,
-  fda_recall_snapshot jsonb not null default '[]'::jsonb,
-  sensor_readings jsonb not null default '[]'::jsonb,
-  data_sources text[] not null default '{}',
-  data_retrieved_at timestamptz,
-  food_photo_path text,
-  sample_photo_path text,
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  kind text not null check (kind in ('test', 'teach', 'fresh', 'mold')),
+  food text not null default '' check (char_length(food) <= 200),
+  photo_path text,
+  sample_path text,
+  data jsonb not null check (pg_column_size(data) < 200000)
+);
+create index if not exists experiments_user_time on public.experiments (user_id, created_at desc);
+
+-- One row per person: research notes and the sensor zero readings.
+create table if not exists public.project (
+  user_id uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  updated_at timestamptz not null default now(),
+  data jsonb not null default '{}'
 );
 
-create index if not exists experiments_user_created_idx
-  on public.experiments (user_id, created_at desc);
-
+-- Everyone can only see and change their own rows.
 alter table public.experiments enable row level security;
+alter table public.project enable row level security;
+drop policy if exists "own experiments" on public.experiments;
+create policy "own experiments" on public.experiments for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+drop policy if exists "own project" on public.project;
+create policy "own project" on public.project for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+revoke all on public.experiments, public.project from anon;
+grant select, insert, update, delete on public.experiments, public.project to authenticated;
 
-drop policy if exists "Users can view their own FoodGuard experiments" on public.experiments;
-create policy "Users can view their own FoodGuard experiments"
-  on public.experiments for select to authenticated
-  using (auth.uid() = user_id);
-
-drop policy if exists "Users can create their own FoodGuard experiments" on public.experiments;
-create policy "Users can create their own FoodGuard experiments"
-  on public.experiments for insert to authenticated
-  with check (auth.uid() = user_id);
-
-drop policy if exists "Users can update their own FoodGuard experiments" on public.experiments;
-create policy "Users can update their own FoodGuard experiments"
-  on public.experiments for update to authenticated
-  using (auth.uid() = user_id)
-  with check (auth.uid() = user_id);
-
-drop policy if exists "Users can delete their own FoodGuard experiments" on public.experiments;
-create policy "Users can delete their own FoodGuard experiments"
-  on public.experiments for delete to authenticated
-  using (auth.uid() = user_id);
-
--- Private storage bucket for the two experiment photos.
-insert into storage.buckets (id, name, public)
-values ('foodguard-photos', 'foodguard-photos', false)
-on conflict (id) do nothing;
-
-drop policy if exists "Users can view their own FoodGuard photos" on storage.objects;
-create policy "Users can view their own FoodGuard photos"
-  on storage.objects for select to authenticated
-  using (bucket_id = 'foodguard-photos' and (storage.foldername(name))[1] = auth.uid()::text);
-
-drop policy if exists "Users can upload their own FoodGuard photos" on storage.objects;
-create policy "Users can upload their own FoodGuard photos"
-  on storage.objects for insert to authenticated
-  with check (bucket_id = 'foodguard-photos' and (storage.foldername(name))[1] = auth.uid()::text);
-
-drop policy if exists "Users can update their own FoodGuard photos" on storage.objects;
-create policy "Users can update their own FoodGuard photos"
-  on storage.objects for update to authenticated
-  using (bucket_id = 'foodguard-photos' and (storage.foldername(name))[1] = auth.uid()::text)
-  with check (bucket_id = 'foodguard-photos' and (storage.foldername(name))[1] = auth.uid()::text);
-
-drop policy if exists "Users can delete their own FoodGuard photos" on storage.objects;
-create policy "Users can delete their own FoodGuard photos"
-  on storage.objects for delete to authenticated
-  using (bucket_id = 'foodguard-photos' and (storage.foldername(name))[1] = auth.uid()::text);
+-- Private photo storage. Each person's photos live in a folder named after their user id.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 2000000, array['image/jpeg']) on conflict (id) do update set public = false, file_size_limit = 2000000, allowed_mime_types = array['image/jpeg'];
+drop policy if exists "own photos" on storage.objects;
+create policy "own photos" on storage.objects for all to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text);
