@@ -53,6 +53,7 @@ Adafruit_AS7341 as7341;
 SPISettings adcSpeed(800000, MSBFIRST, SPI_MODE0);
 
 bool haveSmell = false, haveColour = false;
+struct Command { char text[40]; bool fromUsb; };
 
 // ---------- Infrared sensor ----------
 
@@ -166,7 +167,6 @@ const char *ANSWER_ID  = "7afc0002-9b7d-4e21-b847-9c4f6e0a0001";   // box -> web
 BLEServer *bleServer = nullptr;
 BLECharacteristic *answerChar = nullptr;
 QueueHandle_t inbox;                       // commands wait here until loop() runs them
-struct Command { char text[40]; bool fromUsb; };
 volatile bool bleOn = false, bleLeft = false;
 bool toUsb = false;                        // answer the one who asked
 
@@ -248,7 +248,7 @@ void onScan(int gain) {
   s += "]";
 
   if (haveColour) {
-        bool autoGain = gain < 0;
+    bool autoGain = gain < 0;
     if (autoGain) gain = AS7341_GAIN_512X;
     gain = constrain(gain, 0, (int)AS7341_GAIN_512X);
     uint16_t off[12], on[12];
