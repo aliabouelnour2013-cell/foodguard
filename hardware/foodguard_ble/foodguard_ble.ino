@@ -19,8 +19,8 @@
   Want another sensor? Send a line like this whenever it has a reading, and the website shows it:
     {"type":"values","sensor":"sht40","values":[{"key":"Temperature","value":22.4,"unit":"C"}]}
 
-  This first version was written by an AI (Claude). It has been compiled, but never run on the
-  real board yet. FoodGuard can't tell you if food is safe for someone with an allergy.
+  This first version was written by an AI (Claude). It loads and connects on the real
+  board (Jan 1, 2027). The sensors have not been tested yet. FoodGuard can't tell you if food is safe for someone with an allergy.
 */
 
 #include <BLEDevice.h>

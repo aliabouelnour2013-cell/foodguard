@@ -36,7 +36,7 @@ Connecting needs Chrome or Edge on a computer or an Android phone. iPhones don't
 
 ## Not proven yet
 
-The sensor program compiles, but it hasn't run on the real board. The mold cut-offs and matching limits in `lib/sensors.ts` and `lib/compare.ts` are starting guesses until there are real measurements.
+The sensor program loads and connects on the real board (Jan 1, 2027), but the sensors aren't wired or tested yet. The mold cut-offs and matching limits in `lib/sensors.ts` and `lib/compare.ts` are starting guesses until there are real measurements.
 
 ## Credits
 
