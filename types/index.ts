@@ -21,6 +21,8 @@ export interface MatchResult {
   at: string;
   kind: "photo" | "sensor";
   verdicts: ByTarget<Verdict>;
+  /** How many of the closest foods contain it. Shows how strong the best guess is. Missing on old results. */
+  votes?: ByTarget<number>;
   closest: string[];
   unfamiliar: boolean;
   known: number;

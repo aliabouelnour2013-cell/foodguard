@@ -38,6 +38,8 @@ test("sensor match", () => {
   const m = matchSensors(exp("?", [], pb()).measured!, all);
   assert.deepEqual(m.verdicts, { peanut: "likely", milk: "unlikely", wheat: "unlikely" }); assert.deepEqual(m.closest, ["Peanut butter", "Peanut butter", "Peanut butter"]);
   assert.equal(matchSensors(exp("?", [], [900, 60, 290]).measured!, all).unfamiliar, true);
+  const odd = matchSensors(exp("?", [], [900, 60, 290]).measured!, all); assert.ok(Object.values(odd.verdicts).every(v => v === "likely" || v === "unlikely"), "always a best guess");
+  assert.deepEqual(m.votes, { peanut: 3, milk: 0, wheat: 0 });
   assert.equal(matchSensors(exp("?", [], pb()).measured!, []).verdicts.peanut, "untaught");
   assert.equal(matchSensors(exp("?", [], pb()).measured!, all.map(e => ({ ...e, truth: {} }))).known, 0, "foods without a real answer never teach it");
 });

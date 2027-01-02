@@ -11,14 +11,13 @@ export const taught = (all: Experiment[]) => all.filter((e): e is Known => (e.ki
 
 function decide(kind: MatchResult["kind"], ranked: { e: Known; d: number }[], unfamiliar: boolean, known: Known[]): MatchResult {
   const near = ranked.slice(0, NEIGHBOURS);
+  const votes = (t: Target) => near.filter(n => n.e.truth.contains[t]).length;
   const verdict = (t: Target): Verdict => {
     const yes = known.filter(k => k.truth.contains[t]).length;
     if (yes < NEED_WITH || known.length - yes < NEED_WITHOUT) return "untaught";
-    if (unfamiliar) return "unsure";
-    const votes = near.filter(n => n.e.truth.contains[t]).length;
-    return votes === near.length ? "likely" : votes === 0 ? "unlikely" : "unsure";       // all of the closest must agree
+    return votes(t) * 2 > near.length ? "likely" : "unlikely";                              // always a best guess: most of the closest foods win
   };
-  return { at: new Date().toISOString(), kind, verdicts: byTarget(verdict), closest: near.map(n => n.e.food), unfamiliar, known: known.length };
+  return { at: new Date().toISOString(), kind, verdicts: byTarget(verdict), votes: byTarget(votes), closest: near.map(n => n.e.food), unfamiliar, known: known.length };
 }
 const usual = (gaps: number[]) => [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length * 0.75)] ?? 0;
 

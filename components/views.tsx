@@ -19,9 +19,15 @@ export function VisionView({ v }: { v: VisionResult }) {
   </SourceCard>;
 }
 export function MatchView({ m }: { m: MatchResult }) {
-  const all = TARGETS.every(t => m.verdicts[t] === "untaught");
+  const all = TARGETS.every(t => m.verdicts[t] === "untaught"), n = m.closest.length;
+  const row = (t: keyof ByTarget<unknown>) => {
+    const v = m.verdicts[t], yes = m.votes?.[t];
+    if (yes == null || v === "untaught") return { word: WORD[v], strong: v === "likely" };
+    const weak = m.unfamiliar || (yes > 0 && yes < n);
+    return { word: weak ? `Best guess: ${v}` : WORD[v], strong: v === "likely", more: `${yes} of the ${n} closest foods have it.${weak ? " This is a weak guess." : ""}` };
+  };
   return <SourceCard source="ai" title={m.kind === "photo" ? "FoodGuard's own photo AI" : "FoodGuard's sensor match"} from={`Compared with ${m.known} food${m.known === 1 ? "" : "s"} you taught it`}>
-    {all ? <p>It hasn&apos;t learned enough yet. Save at least 3 foods with an ingredient and 3 without it, as &quot;Teaching FoodGuard a food I know&quot;.</p> : <><Rows of={t => ({ word: WORD[m.verdicts[t]], strong: m.verdicts[t] === "likely" })} /><p>{m.unfamiliar ? "This doesn't look like anything it was taught." : <><b>Closest:</b> {m.closest.join(", ")}</>}</p></>}
+    {all ? <p>It hasn&apos;t learned enough yet. Save at least 3 foods with an ingredient and 3 without it, as &quot;Teaching FoodGuard a food I know&quot;.</p> : <><Rows of={row} /><p><b>Closest:</b> {m.closest.join(", ")}</p>{m.unfamiliar && <p><b>It wasn&apos;t taught anything like this,</b> so these guesses could easily be wrong. Read the package.</p>}</>}
   </SourceCard>;
 }
 export function ProductView({ p }: { p: Product }) {
